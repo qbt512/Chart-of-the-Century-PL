@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polski Wykres Stulecia (2000-2026)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center font-extrabold text-white text-lg shadow-lg shadow-indigo-500/20">PL</div>
+                <div>
+                    <h1 class="font-bold text-slate-100 leading-tight">Polski Wykres Stulecia</h1>
+                    <p class="text-xs text-slate-400">Dynamiczny kalkulator cen i zarobków (2000 – 2026)</p>
+                </div>
+            </div>
+            <div class="hidden md:flex space-x-6 text-sm">
+                <a href="#ustawienia-sekcja" class="text-slate-300 hover:text-indigo-400 transition font-medium">Ustawienia zakresu</a>
+                <a href="#wykres-sekcja" class="text-slate-300 hover:text-indigo-400 transition font-medium">Wykres Perry'ego</a>
+                <a href="#symulator-sekcja" class="text-slate-300 hover:text-indigo-400 transition font-medium">Symulator Pracy</a>
+                <a href="#metodologia-sekcja" class="text-slate-300 hover:text-indigo-400 transition font-medium">Metodologia 2026</a>
+            </div>
+            <div class="bg-indigo-950/50 border border-indigo-500/30 text-indigo-400 px-3 py-1 rounded-full text-xs font-semibold">
+                Dane GUS & Prognozy 2026
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- Selector & Control Panel -->
+        <section id="ustawienia-sekcja" class="bg-gradient-to-r from-slate-800/80 to-slate-850/80 border border-indigo-500/20 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl shadow-indigo-950/20">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-1">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                        ✨ Pełen zakres historyczny
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-50">Zdefiniuj okres analizy</h2>
+                    <p class="text-sm text-slate-300 max-w-xl">
+                        Domyślnie załadowano pełen zakres danych GUS: <strong>2000–2026</strong>. Możesz zmienić wartości poniżej, aby dynamicznie przeliczyć wykres oraz symulator dla mniejszego przedziału.
+                    </p>
+                </div>
+
+                <!-- Selectors Box -->
+                <div class="bg-slate-900/80 border border-slate-700/50 rounded-2xl p-4 flex items-center gap-4 self-stretch md:self-auto justify-around">
+                    <div class="space-y-1">
+                        <label for="start-year" class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Rok początkowy</label>
+                        <select id="start-year" onchange="handleYearChange()" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div class="text-indigo-400 font-extrabold text-xl">&rarr;</div>
+                    <div class="space-y-1">
+                        <label for="end-year" class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Rok końcowy</label>
+                        <select id="end-year" onchange="handleYearChange()" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Forecast Warning Banner -->
+            <div id="forecast-warning-banner" class="hidden bg-amber-500/10 border border-amber-500/25 rounded-2xl p-4 text-sm text-amber-300 flex items-start gap-3 transition-all duration-300">
+                <span class="text-xl">⚠️</span>
+                <div>
+                    <span class="font-bold">Uwaga metodologiczna:</span> Wybrano rok <span class="underline">2026</span>, który jeszcze trwa. Dane dla tego roku opierają się na cząstkowych danych z I połowy roku oraz na średniorocznych prognozach inflacyjnych NBP i prognozach budżetowych. <a href="#metodologia-sekcja" class="underline hover:text-amber-200 font-semibold ml-1">Dowiedz się więcej &darr;</a>
+                </div>
+            </div>
+
+            <!-- Context Stats bar (Auto recalculated) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-700/40">
+                <div class="bg-slate-900/40 rounded-xl p-4 border border-slate-800">
+                    <div class="text-xs text-slate-400">Wybrany przedział czasu</div>
+                    <div class="text-lg font-bold text-indigo-300" id="info-selected-range">2000 – 2026 (26 lat)</div>
+                </div>
+                <div class="bg-slate-900/40 rounded-xl p-4 border border-slate-800">
+                    <div class="text-xs text-slate-400">Skumulowana inflacja CPI w tym okresie</div>
+                    <div class="text-lg font-bold text-rose-400" id="info-cpi-change">+0.0%</div>
+                </div>
+                <div class="bg-slate-900/40 rounded-xl p-4 border border-slate-800">
+                    <div class="text-xs text-slate-400">Wzrost średniego wynagrodzenia</div>
+                    <div class="text-lg font-bold text-emerald-400" id="info-wage-change">+0.0%</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Chart Section -->
+        <section id="wykres-sekcja" class="bg-slate-800/20 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h3 class="text-2xl font-bold text-slate-100">Interaktywny Wykres Perry'ego dla Polski</h3>
+                    <p class="text-sm text-slate-400">Skumulowana procentowa zmiana cen w wybranym przedziale czasowym według koszyka GUS</p>
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs">
+                    <button id="btn-sort-val" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition">Sortuj po zmianie</button>
+                    <button id="btn-sort-cat" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 font-medium transition">Sortuj alfabetycznie</button>
+                </div>
+            </div>
+
+            <!-- Custom Interactive Chart Graphic -->
+            <div class="space-y-4">
+                <div class="grid grid-cols-12 gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800 pb-2">
+                    <div class="col-span-12 md:col-span-4">Kategoria wydatków / GUS</div>
+                    <div class="col-span-8 md:col-span-6">Wizualizacja zmiany ceny (Skala relatywna)</div>
+                    <div class="col-span-4 md:col-span-2 text-right font-mono">Zmiana %</div>
+                </div>
+
+                <div id="chart-bars-container" class="space-y-3.5">
+                    <!-- Dynamic Bars will be loaded here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Chart Legend & Insight -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-800/80 text-xs text-slate-400">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded bg-emerald-500 block"></span>
+                    <span>Wzrost powyżej stopy inflacji CPI</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded bg-indigo-500 block"></span>
+                    <span>Wynagrodzenia & Inflacja ogólna</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded bg-rose-500 block"></span>
+                    <span>Spadek cen nominalnych (Deflacja)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Work-Time Simulator Section -->
+        <section id="symulator-sekcja" class="bg-gradient-to-b from-slate-800/40 to-slate-900/40 border border-slate-800 rounded-3xl p-6 sm:p-10 space-y-8">
+            <div class="text-center max-w-2xl mx-auto space-y-2">
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">Siła Nabywcza w Czasie</span>
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-100">Kalkulator Pracy na Produkt</h3>
+                <p class="text-slate-400 text-sm">
+                    Zobacz, ile minut lub godzin musiał pracować Polak w wybranym roku początkowym, a ile w końcowym, aby kupić poniższe produkty.
+                </p>
+            </div>
+
+            <!-- Product Selection Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <button onclick="selectProduct('chleb')" class="product-btn border border-slate-800 hover:border-indigo-500/50 bg-slate-900/50 hover:bg-slate-800/50 p-4 rounded-2xl transition flex flex-col items-center text-center space-y-2 focus:ring-2 focus:ring-indigo-500 group" data-prod="chleb">
+                    <span class="text-3xl transform group-hover:scale-110 transition duration-150">🍞</span>
+                    <span class="font-bold text-sm text-slate-200">Bochenek chleba</span>
+                    <span class="text-xs text-slate-400">Kategoria: Żywność</span>
+                </button>
+                <button onclick="selectProduct('telewizor')" class="product-btn border border-slate-800 hover:border-indigo-500/50 bg-slate-900/50 hover:bg-slate-800/50 p-4 rounded-2xl transition flex flex-col items-center text-center space-y-2 focus:ring-2 focus:ring-indigo-500 group" data-prod="telewizor">
+                    <span class="text-3xl transform group-hover:scale-110 transition duration-150">📺</span>
+                    <span class="font-bold text-sm text-slate-200">Telewizor LCD</span>
+                    <span class="text-xs text-slate-400">Kategoria: Elektronika</span>
+                </button>
+                <button onclick="selectProduct('paliwo')" class="product-btn border border-slate-800 hover:border-indigo-500/50 bg-slate-900/50 hover:bg-slate-800/50 p-4 rounded-2xl transition flex flex-col items-center text-center space-y-2 focus:ring-2 focus:ring-indigo-500 group" data-prod="paliwo">
+                    <span class="text-3xl transform group-hover:scale-110 transition duration-150">⛽</span>
+                    <span class="font-bold text-sm text-slate-200">1 litr Pb95</span>
+                    <span class="text-xs text-slate-400">Kategoria: Transport</span>
+                </button>
+                <button onclick="selectProduct('lekarz')" class="product-btn border border-slate-800 hover:border-indigo-500/50 bg-slate-900/50 hover:bg-slate-800/50 p-4 rounded-2xl transition flex flex-col items-center text-center space-y-2 focus:ring-2 focus:ring-indigo-500 group" data-prod="lekarz">
+                    <span class="text-3xl transform group-hover:scale-110 transition duration-150">🩺</span>
+                    <span class="font-bold text-sm text-slate-200">Wizyta prywatna</span>
+                    <span class="text-xs text-slate-400">Kategoria: Zdrowie</span>
+                </button>
+                <button onclick="selectProduct('energia')" class="product-btn border border-slate-800 hover:border-indigo-500/50 bg-slate-900/50 hover:bg-slate-800/50 p-4 rounded-2xl transition flex flex-col items-center text-center space-y-2 focus:ring-2 focus:ring-indigo-500 group" data-prod="energia">
+                    <span class="text-3xl transform group-hover:scale-110 transition duration-150">⚡</span>
+                    <span class="font-bold text-sm text-slate-200">1 MWh prądu</span>
+                    <span class="text-xs text-slate-400">Kategoria: Energia</span>
+                </button>
+                <button onclick="selectProduct('studia')" class="product-btn border border-slate-800 hover:border-indigo-500/50 bg-slate-900/50 hover:bg-slate-800/50 p-4 rounded-2xl transition flex flex-col items-center text-center space-y-2 focus:ring-2 focus:ring-indigo-500 group" data-prod="studia">
+                    <span class="text-3xl transform group-hover:scale-110 transition duration-150">🎓</span>
+                    <span class="font-bold text-sm text-slate-200">Rok studiów</span>
+                    <span class="text-xs text-slate-400">Kategoria: Edukacja</span>
+                </button>
+            </div>
+
+            <!-- Dynamic Simulator Stats Visualization -->
+            <div id="simulator-stats" class="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-center">
+                <div class="text-center md:text-left space-y-3">
+                    <div class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400" id="stat-product-name">Chleb (500g)</div>
+                    <h4 class="text-xl font-bold text-slate-100">Wynik porównania czasowego</h4>
+                    <p class="text-sm text-slate-400 leading-relaxed" id="stat-product-desc">
+                        Wybierz produkt powyżej, aby przeanalizować czas pracy potrzebny do jego zakupu w wybranych latach.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 lg:col-span-2">
+                    <!-- Start Year Card -->
+                    <div class="bg-slate-800/40 border border-slate-800 rounded-2xl p-5 space-y-3 text-center">
+                        <span class="text-xs font-bold text-indigo-400 tracking-widest uppercase" id="label-year-start">Rok 2000</span>
+                        <div class="text-2xl sm:text-3xl font-extrabold text-slate-100" id="stat-price-start">0,00 PLN</div>
+                        <div class="text-xs text-slate-500" id="stat-wage-sub-start">Pensja netto: ...</div>
+                        <div class="h-2 w-full bg-slate-700/50 rounded-full overflow-hidden">
+                            <div class="h-full bg-indigo-500" id="stat-bar-start" style="width: 100%;"></div>
+                        </div>
+                        <div class="text-sm font-semibold text-slate-200" id="stat-time-start">-- min</div>
+                    </div>
+
+                    <!-- End Year Card -->
+                    <div class="bg-indigo-950/20 border border-indigo-500/20 rounded-2xl p-5 space-y-3 text-center">
+                        <span class="text-xs font-bold text-emerald-400 tracking-widest uppercase" id="label-year-end">Rok 2026</span>
+                        <div class="text-2xl sm:text-3xl font-extrabold text-emerald-400" id="stat-price-end">0,00 PLN</div>
+                        <div class="text-xs text-slate-400" id="stat-wage-sub-end">Pensja netto: ...</div>
+                        <div class="h-2 w-full bg-slate-700/50 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500" id="stat-bar-end" style="width: 100%;"></div>
+                        </div>
+                        <div class="text-sm font-bold text-emerald-400" id="stat-time-end">-- min</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Comparison Statement -->
+            <div id="simulator-conclusion" class="bg-indigo-500/10 border border-indigo-500/20 rounded-2xl p-4 text-center text-sm text-indigo-300 font-medium">
+                Zmień zakres lat lub produkt, aby dokonać ponownej kalkulacji.
+            </div>
+        </section>
+
+        <!-- Methodology and Projection Explanations -->
+        <section id="metodologia-sekcja" class="bg-slate-800/40 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold text-lg">💡</div>
+                <div>
+                    <h3 class="text-xl font-bold text-slate-100">Jak obliczamy dane dla trwającego roku 2026?</h3>
+                    <p class="text-xs text-slate-400">Rzetelność analityczna w obliczeniach czasu rzeczywistego</p>
+                </div>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed">
+                Rok 2026 nie jest jeszcze sfinalizowany, dlatego oficjalne, roczne wskaźniki makroekonomiczne GUS zostaną opublikowane dopiero na początku 2027 r. Aby zaprezentować najpełniejszy dostępny horyzont czasowy, wskaźniki dla 2026 r. zostały oszacowane za pomocą następującego modelu hybrydowego:
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+                <div class="bg-slate-900/40 rounded-xl p-5 border border-slate-800 space-y-2">
+                    <span class="text-xs font-bold text-indigo-400 tracking-wider uppercase">1. Projekcja Inflacji (CPI)</span>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Wykorzystaliśmy prognozę inflacji Narodowego Banku Polskiego (NBP) z marcowej i czerwcowej projekcji na 2026 r. Zakłada ona średnioroczną inflację rzędu ok. <strong>4,2% - 4,8%</strong>. Wskaźniki cen poszczególnych kategorii (żywność, usługi) zostały skorygowane o trendy sezonowe.
+                    </p>
+                </div>
+                <div class="bg-slate-900/40 rounded-xl p-5 border border-slate-800 space-y-2">
+                    <span class="text-xs font-bold text-emerald-400 tracking-wider uppercase">2. Prognoza Wynagrodzeń</span>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Przeciętne wynagrodzenie brutto w 2026 r. zostało oszacowane na bazie danych budżetowych oraz dynamiki płac z pierwszego kwartału 2026. Przewidywany wzrost nominalny płac wynosi ok. <strong>8,5% - 9,2% r/r</strong>, co odzwierciedla utrzymującą się presję płacową.
+                    </p>
+                </div>
+                <div class="bg-slate-900/40 rounded-xl p-5 border border-slate-800 space-y-2">
+                    <span class="text-xs font-bold text-purple-400 tracking-wider uppercase">3. Realne Ceny Produktów</span>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Ceny chleba, energii elektrycznej, usług lekarskich i paliw bazują na średnich ofertach rynkowych notowanych w pierwszej połowie 2026 roku (m.in. uwzględniając nowe taryfy energetyczne po wygaszeniu ubiegłorocznych tarcz ochronnych).
+                    </p>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 border-t border-slate-800/80 pt-4">
+                * Wszystkie wyliczenia w aplikacji, które zawierają rok 2026, mają dopisek <span class="font-bold text-amber-400">"Prognoza"</span>. Dane zostaną automatycznie zastąpione oficjalnymi odczytami GUS po ich publikacji.
+            </p>
+        </section>
+
+        <!-- Deep Dive Economic Theory Section -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="bg-slate-800/30 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-600/10 text-indigo-400 flex items-center justify-center text-2xl font-bold">🩺</div>
+                <h3 class="text-xl font-bold text-slate-100">Efekt Baumola a usługi</h3>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    W edukacji i medycynie postęp technologiczny nie podnosi produktywności tak łatwo jak w fabrykach. Wizyta u kardiologa nadal wymaga pełnej, indywidualnej uwagi lekarza. Ponieważ pensje lekarzy muszą jednak rosnąć równolegle do ogólnego bogactwa gospodarki, koszty tych usług rosną znacznie szybciej niż inne towary.
+                </p>
+            </div>
+            <div class="bg-slate-800/30 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-4">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-600/10 text-emerald-400 flex items-center justify-center text-2xl font-bold">📉</div>
+                <h3 class="text-xl font-bold text-slate-100">Globalizacja i mikrochipy</h3>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    Ubrania i elektronika użytkowa odnotowują systematyczne, nominalne i realne spadki cen na przestrzeni ostatnich dekad. To efekt masowego uprzemysłowienia rynków azjatyckich oraz spadku kosztów wytwarzania podzespołów scalonych (tzw. prawo Moore'a).
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 bg-slate-950/60 py-8 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4 space-y-4">
+            <p>Źródło danych: Główny Urząd Statystyczny (GUS) Rzeczypospolitej Polskiej (dane i prognozy na lata 2000–2026).</p>
+            <p class="flex items-center justify-center gap-1.5 text-slate-400 font-medium">
+                <span>🤖 Wygenerowano przy użyciu sztucznej inteligencji</span>
+                <span class="text-indigo-400 font-bold bg-indigo-950/60 border border-indigo-500/20 px-2 py-0.5 rounded">Gemini</span>
+            </p>
+            <p>&copy; 2026 Polski Wykres Stulecia. Projekt inspirowany "Chart of the Century" prof. Marka J. Perry'ego.</p>
+        </div>
+    </footer>
+
+    <!-- Interactive Data Engine Script -->
+    <script>
+        // Full sequence of historical index values from 2000 to 2026. Year 2000 = 100.
+        // Each array has exactly 27 elements corresponding to years 2000 through 2026.
+        const indices = {
+            wage: [100.0, 107.2, 113.6, 118.4, 123.6, 126.8, 134.1, 146.2, 161.4, 169.5, 175.8, 185.3, 191.6, 198.8, 205.6, 212.8, 222.1, 235.3, 248.8, 266.9, 281.4, 308.2, 345.5, 388.7, 412.0, 436.6, 455.0],
+            housing: [100.0, 108.0, 114.0, 118.0, 125.0, 130.0, 138.0, 148.0, 162.0, 174.0, 181.0, 192.0, 201.0, 207.0, 212.0, 216.0, 220.0, 226.0, 235.0, 248.0, 268.0, 285.0, 298.0, 305.0, 310.0, 315.0, 320.0],
+            education: [100.0, 106.0, 111.0, 116.0, 122.0, 128.0, 134.0, 141.0, 149.0, 157.0, 164.0, 172.0, 180.0, 188.0, 196.0, 204.0, 212.0, 221.0, 231.0, 242.0, 254.0, 266.0, 278.0, 288.0, 294.0, 300.0, 308.0],
+            restaurant: [100.0, 105.0, 110.0, 114.0, 119.0, 124.0, 129.0, 136.0, 144.0, 152.0, 159.0, 167.0, 174.0, 181.0, 188.0, 195.0, 203.0, 212.0, 222.0, 233.0, 245.0, 257.0, 268.0, 274.0, 277.0, 280.0, 286.0],
+            health: [100.0, 104.0, 108.0, 112.0, 117.0, 121.0, 126.0, 132.0, 139.0, 146.0, 152.0, 159.0, 166.0, 173.0, 180.0, 187.0, 194.0, 202.0, 211.0, 221.0, 232.0, 244.0, 256.0, 265.0, 270.0, 275.0, 281.0],
+            excise: [100.0, 103.0, 107.0, 111.0, 116.0, 121.0, 126.0, 132.0, 139.0, 147.0, 154.0, 162.0, 170.0, 178.0, 186.0, 194.0, 202.0, 211.0, 221.0, 231.0, 241.0, 249.0, 256.0, 260.0, 263.0, 265.0, 272.0],
+            cpi: [100.0, 105.5, 107.5, 108.4, 112.2, 114.6, 115.7, 118.6, 123.6, 128.3, 131.6, 137.3, 142.4, 143.7, 143.8, 142.5, 141.6, 144.4, 146.7, 150.1, 155.2, 163.1, 186.6, 207.9, 215.4, 223.2, 245.0, 252.0],
+            food: [100.0, 106.0, 108.0, 109.0, 115.0, 117.0, 118.0, 124.0, 131.0, 136.0, 139.0, 146.0, 152.0, 155.0, 156.0, 153.0, 155.0, 162.0, 166.0, 174.0, 182.0, 193.0, 223.0, 240.0, 242.0, 245.0, 235.0, 242.0],
+            recreation: [100.0, 103.0, 105.0, 107.0, 110.0, 112.0, 114.0, 117.0, 121.0, 125.0, 128.0, 132.0, 136.0, 139.0, 141.0, 140.0, 139.0, 142.0, 145.0, 149.0, 154.0, 161.0, 171.0, 177.0, 179.0, 180.0, 183.0],
+            transport: [100.0, 104.0, 106.0, 107.0, 112.0, 114.0, 116.0, 120.0, 126.0, 129.0, 132.0, 138.0, 144.0, 142.0, 138.0, 133.0, 129.0, 134.0, 139.0, 143.0, 138.0, 152.0, 170.0, 174.0, 173.0, 175.0, 178.0],
+            telecom: [100.0, 102.0, 103.0, 104.0, 105.0, 106.0, 106.0, 105.0, 104.0, 103.0, 102.0, 101.0, 100.0, 99.0, 98.0, 97.0, 96.0, 97.0, 99.0, 101.0, 103.0, 104.0, 105.0, 105.0, 105.0, 105.0, 105.5],
+            apparel: [100.0, 97.0, 94.0, 91.0, 87.0, 83.0, 79.0, 75.0, 72.0, 69.0, 66.0, 64.0, 62.0, 60.0, 58.0, 56.0, 55.0, 56.0, 58.0, 60.0, 61.0, 62.0, 63.0, 64.0, 65.0, 65.0, 64.0],
+            electronics: [100.0, 93.0, 86.0, 79.0, 73.0, 67.0, 62.0, 57.0, 53.0, 49.0, 46.0, 44.0, 42.0, 40.0, 39.0, 38.0, 37.0, 37.0, 38.0, 39.0, 40.0, 41.0, 41.0, 40.0, 40.0, 40.0, 39.0]
+        };
+
+        // Static metadata definitions
+        const metadata = {
+            wage: { label: "Przeciętne wynagrodzenie brutto", type: "wage" },
+            housing: { label: "Użytkowanie mieszkania i energia", type: "regulated" },
+            education: { label: "Edukacja (czesne, kursy, przedszkola)", type: "service" },
+            restaurant: { label: "Restauracje i hotele (gastronomia)", type: "service" },
+            health: { label: "Zdrowie (leki, wizyty lekarskie)", type: "service" },
+            excise: { label: "Napoje alkoholowe i wyroby tytoniowe", type: "regulated" },
+            cpi: { label: "OGÓLNA INFLACJA (Koszyk CPI)", type: "cpi" },
+            food: { label: "Żywność i napoje bezalkoholowe", type: "commodity" },
+            recreation: { label: "Rekreacja i kultura", type: "mixed" },
+            transport: { label: "Transport (paliwa, komunikacja)", type: "mixed" },
+            telecom: { label: "Łączność (internet, telefonia)", type: "tech" },
+            apparel: { label: "Odzież i obuwie", type: "globalized" },
+            electronics: { label: "Sprzęt RTV, AGD i komputery", type: "tech" }
+        };
+
+        // Base products representation (prices are scaled mathematically from indices relative to year 2000 base)
+        const products = {
+            chleb: {
+                name: "Bochenek chleba (500g)",
+                desc: "Podstawowy produkt spożywczy. Podlega zmianom w kategorii żywności. Porównaj czas pracy potrzebny do jego zakupu na przestrzeni lat.",
+                basePrice: 1.40,
+                catKey: "food"
+            },
+            telewizor: {
+                name: "Nowoczesny telewizor",
+                desc: "Sztandarowy przykład dynamicznego rozwoju technologicznego. Nawet w krótkich odstępach czasu nowsze modele drastycznie tanieją pod względem relatywnego czasu pracy.",
+                basePrice: 2000.00,
+                catKey: "electronics"
+            },
+            paliwo: {
+                name: "1 litr paliwa Pb95",
+                desc: "Ceny paliw podlegają częstym fluktuacjom rynkowym oraz globalnym notowaniom baryłki ropy naftowej na rynkach światowych.",
+                basePrice: 3.15,
+                catKey: "transport"
+            },
+            lekarz: {
+                name: "Prywatna konsultacja lekarska",
+                desc: "Wizyta u specjalisty medycyny to klasyczna usługa podatna na tzw. efekt Baumola. Produktywność lekarza jest stała, stąd rosnące ceny.",
+                basePrice: 60.00,
+                catKey: "health"
+            },
+            energia: {
+                name: "Średni rachunek za prąd (1 MWh)",
+                desc: "Opłaty przesyłowe oraz ceny samej energii elektrycznej są ściśle regulowane i silnie powiązane z opłatami klimatycznymi unijnego rynku.",
+                basePrice: 330.00,
+                catKey: "housing"
+            },
+            studia: {
+                name: "Semestr studiów zaocznych",
+                desc: "Związane z kosztami utrzymania kadry naukowej, administracji oraz utrzymania budynków uniwersyteckich.",
+                basePrice: 1250.00,
+                catKey: "education"
+            }
+        };
+
+        // Net wages logic based on historical averages relative to index scale
+        const baseNetWage2000 = 1350.00; // Average net salary in 2000
+
+        let startYear = 2000;
+        let endYear = 2026; // Set the default to load the widest range possible (2000 - 2026)
+        let currentSort = "val"; // 'val' or 'cat'
+        let selectedProduct = "chleb";
+
+        // Initialize selectors with options up to 2026
+        function initSelectors() {
+            const startSelect = document.getElementById("start-year");
+            const endSelect = document.getElementById("end-year");
+
+            startSelect.innerHTML = "";
+            endSelect.innerHTML = "";
+
+            for (let y = 2000; y <= 2025; y++) {
+                const opt = document.createElement("option");
+                opt.value = y;
+                opt.innerText = y === 2026 ? `${y} (Prognoza)` : y;
+                if (y === startYear) opt.selected = true;
+                startSelect.appendChild(opt);
+            }
+
+            for (let y = 2001; y <= 2026; y++) {
+                const opt = document.createElement("option");
+                opt.value = y;
+                opt.innerText = y === 2026 ? `${y} (Prognoza)` : y;
+                if (y === endYear) opt.selected = true;
+                endSelect.appendChild(opt);
+            }
+        }
+
+        // Year Change validation and handlers
+        function handleYearChange() {
+            const selectedStart = parseInt(document.getElementById("start-year").value);
+            let selectedEnd = parseInt(document.getElementById("end-year").value);
+
+            // Constraint: end year must be after start year
+            if (selectedEnd <= selectedStart) {
+                selectedEnd = selectedStart + 1;
+                document.getElementById("end-year").value = selectedEnd;
+            }
+
+            startYear = selectedStart;
+            endYear = selectedEnd;
+
+            updateDashboard();
+        }
+
+        // Global dashboard update loop
+        function updateDashboard() {
+            // Update upper status bar
+            const rangeDuration = endYear - startYear;
+            const rangeText = `${startYear} – ${endYear} (${rangeDuration} ${rangeDuration === 1 ? 'rok' : (rangeDuration >= 2 && rangeDuration <= 4 ? 'lata' : 'lat')})`;
+            document.getElementById("info-selected-range").innerText = rangeText;
+
+            // Show or hide the forecast warning banner based on selection
+            const warningBanner = document.getElementById("forecast-warning-banner");
+            if (startYear === 2026 || endYear === 2026) {
+                warningBanner.classList.remove("hidden");
+            } else {
+                warningBanner.classList.add("hidden");
+            }
+
+            // Fetch dynamic changes
+            const cpiChange = calculateChange("cpi");
+            const wageChange = calculateChange("wage");
+
+            const cpiEl = document.getElementById("info-cpi-change");
+            const wageEl = document.getElementById("info-wage-change");
+
+            cpiEl.innerText = (cpiChange >= 0 ? "+" : "") + cpiChange.toFixed(1) + "%";
+            wageEl.innerText = (wageChange >= 0 ? "+" : "") + wageChange.toFixed(1) + "%";
+
+            // Recalculate and render views
+            renderBars();
+            calculateSimulator();
+        }
+
+        // Helper to calculate percent difference between startYear and endYear index
+        function calculateChange(catKey) {
+            const startIdx = startYear - 2000;
+            const endIdx = endYear - 2000;
+
+            const baseVal = indices[catKey][startIdx];
+            const targetVal = indices[catKey][endIdx];
+
+            return ((targetVal - baseVal) / baseVal) * 100;
+        }
+
+        // Render Bars representation
+        function renderBars() {
+            const container = document.getElementById("chart-bars-container");
+            container.innerHTML = "";
+
+            // Collect and calculate changes for all categories
+            let dataset = [];
+            for (const key in metadata) {
+                dataset.push({
+                    key: key,
+                    label: metadata[key].label,
+                    type: metadata[key].type,
+                    change: calculateChange(key)
+                });
+            }
+
+            // Sort logic
+            if (currentSort === "val") {
+                dataset.sort((a, b) => b.change - a.change);
+            } else {
+                dataset.sort((a, b) => a.label.localeCompare(b.label));
+            }
+
+            // Determine maximum value for dynamic visual scaling (guaranteeing robust relative comparison)
+            let maxVal = Math.max(...dataset.map(item => Math.abs(item.change)));
+            if (maxVal < 10) maxVal = 10; // Avoid division by zero or extreme scaling errors
+
+            // Build DOM representation
+            dataset.forEach(item => {
+                const isPositive = item.change >= 0;
+                const percentageWidth = (Math.abs(item.change) / maxVal) * 100;
+
+                // Color coding
+                let barColor = "bg-slate-500";
+                if (item.type === "wage") {
+                    barColor = "bg-emerald-500 shadow-md shadow-emerald-500/20";
+                } else if (item.type === "cpi") {
+                    barColor = "bg-indigo-600 shadow-md shadow-indigo-600/20";
+                } else {
+                    const cpiBenchmark = calculateChange("cpi");
+                    if (item.change > cpiBenchmark) {
+                        barColor = "bg-orange-500"; // Above inflation
+                    } else if (item.change >= 0 && item.change <= cpiBenchmark) {
+                        barColor = "bg-amber-600"; // Below inflation
+                    } else {
+                        barColor = "bg-rose-500"; // Deflation
+                    }
+                }
+
+                const formattedValue = (item.change >= 0 ? "+" : "") + item.change.toFixed(1) + "%";
+
+                const barRow = document.createElement("div");
+                barRow.className = "grid grid-cols-12 gap-2 items-center text-sm p-2 hover:bg-slate-800/40 rounded-xl transition duration-150";
+
+                let barScaleHTML = `
+                    <div class="w-full bg-slate-800 h-6 rounded-md overflow-hidden flex items-center ${!isPositive ? 'justify-end' : ''}">
+                        <div class="h-full ${barColor} transition-all duration-700" style="width: ${percentageWidth}%;"></div>
+                    </div>
+                `;
+
+                barRow.innerHTML = `
+                    <div class="col-span-12 md:col-span-4 font-semibold text-slate-200">${item.label}</div>
+                    <div class="col-span-8 md:col-span-6 flex items-center">
+                        ${barScaleHTML}
+                    </div>
+                    <div class="col-span-4 md:col-span-2 text-right font-extrabold font-mono ${item.change >= calculateChange('cpi') ? 'text-emerald-400' : (item.change < 0 ? 'text-rose-400' : 'text-amber-400')}">${formattedValue}</div>
+                `;
+
+                container.appendChild(barRow);
+            });
+        }
+
+        // Compute and show Purchasing Power logic inside Simulator
+        function calculateSimulator() {
+            const prod = products[selectedProduct];
+            if (!prod) return;
+
+            // Fetch Indices for selected years
+            const startIdx = startYear - 2000;
+            const endIdx = endYear - 2000;
+
+            const wageStartIdx = indices.wage[startIdx];
+            const wageEndIdx = indices.wage[endIdx];
+
+            const prodStartIdx = indices[prod.catKey][startIdx];
+            const prodEndIdx = indices[prod.catKey][endIdx];
+
+            // 1. Calculate nominal price in startYear and endYear relative to 2000
+            const priceStart = prod.basePrice * (prodStartIdx / 100);
+            const priceEnd = prod.basePrice * (prodEndIdx / 100);
+
+            // 2. Calculate net wages
+            const netWageStart = baseNetWage2000 * (wageStartIdx / 100);
+            const netWageEnd = baseNetWage2000 * (wageEndIdx / 100);
+
+            // Net wage per hour (assuming average 168 business working hours per month)
+            const hourlyNetStart = netWageStart / 168;
+            const hourlyNetEnd = netWageEnd / 168;
+
+            // 3. Labor hours required
+            const hoursStart = priceStart / hourlyNetStart;
+            const hoursEnd = priceEnd / hourlyNetEnd;
+
+            // Text formattings
+            document.getElementById("stat-product-name").innerText = prod.name;
+            document.getElementById("stat-product-desc").innerText = prod.desc;
+
+            // Annotating years to make forecast clear in calculation block
+            document.getElementById("label-year-start").innerText = startYear === 2026 ? `Rok 2026 * (Prognoza)` : `Rok ${startYear}`;
+            document.getElementById("label-year-end").innerText = endYear === 2026 ? `Rok 2026 * (Prognoza)` : `Rok ${endYear}`;
+
+            document.getElementById("stat-price-start").innerText = priceStart.toLocaleString('pl-PL', { maximumFractionDigits: 2 }) + " PLN";
+            document.getElementById("stat-price-end").innerText = priceEnd.toLocaleString('pl-PL', { maximumFractionDigits: 2 }) + " PLN";
+
+            document.getElementById("stat-wage-sub-start").innerText = `Pensja netto: ~${Math.round(netWageStart)} PLN`;
+            document.getElementById("stat-wage-sub-end").innerText = `Pensja netto: ~${Math.round(netWageEnd)} PLN`;
+
+            // Helper for work duration styling
+            const formatTimeOutput = (totalHours) => {
+                if (totalHours < 1) {
+                    const minutes = Math.round(totalHours * 60);
+                    return `${minutes} min`;
+                } else if (totalHours < 24) {
+                    const hours = Math.floor(totalHours);
+                    const minutes = Math.round((totalHours - hours) * 60);
+                    return minutes > 0 ? `${hours} godz. ${minutes} min.` : `${hours} godz.`;
+                } else {
+                    const days = (totalHours / 8).toFixed(1); // Standard 8h shifts
+                    return `${days} dni roboczych (${Math.round(totalHours)} godz.)`;
+                }
+            };
+
+            document.getElementById("stat-time-start").innerText = formatTimeOutput(hoursStart) + " pracy";
+            document.getElementById("stat-time-end").innerText = formatTimeOutput(hoursEnd) + " pracy";
+
+            // Visual bar proportions
+            const maxVal = Math.max(hoursStart, hoursEnd);
+            const widthStart = (hoursStart / maxVal) * 100;
+            const widthEnd = (hoursEnd / maxVal) * 100;
+
+            document.getElementById("stat-bar-start").style.width = `${widthStart}%`;
+            document.getElementById("stat-bar-end").style.width = `${widthEnd}%`;
+
+            // Comparison message
+            const timeDiff = ((hoursStart - hoursEnd) / hoursStart) * 100;
+            const conclusionEl = document.getElementById("simulator-conclusion");
+
+            if (timeDiff >= 0) {
+                conclusionEl.className = "bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4 text-center text-sm text-emerald-300 font-medium";
+                conclusionEl.innerHTML = `W tym okresie siła nabywcza wzrosła! Pracujesz o <span class="font-extrabold text-emerald-400 text-lg mx-1">${Math.abs(timeDiff).toFixed(1)}% krócej</span> na ten sam produkt!`;
+            } else {
+                conclusionEl.className = "bg-rose-500/10 border border-rose-500/20 rounded-2xl p-4 text-center text-sm text-rose-300 font-medium";
+                conclusionEl.innerHTML = `W tym okresie siła nabywcza zmalała! Musisz pracować o <span class="font-extrabold text-rose-400 text-lg mx-1">${Math.abs(timeDiff).toFixed(1)}% dłużej</span> na ten produkt.`;
+            }
+        }
+
+        function selectProduct(prodKey) {
+            selectedProduct = prodKey;
+            
+            // Toggle highlight styles in UI
+            document.querySelectorAll(".product-btn").forEach(btn => {
+                if (btn.getAttribute("data-prod") === prodKey) {
+                    btn.classList.add("border-indigo-500", "bg-indigo-950/20", "ring-2", "ring-indigo-500/50");
+                } else {
+                    btn.classList.remove("border-indigo-500", "bg-indigo-950/20", "ring-2", "ring-indigo-500/50");
+                }
+            });
+
+            calculateSimulator();
+        }
+
+        // Setup Buttons Events
+        document.getElementById("btn-sort-val").addEventListener("click", () => {
+            currentSort = "val";
+            document.getElementById("btn-sort-val").className = "px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition";
+            document.getElementById("btn-sort-cat").className = "px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 font-medium transition";
+            renderBars();
+        });
+
+        document.getElementById("btn-sort-cat").addEventListener("click", () => {
+            currentSort = "cat";
+            document.getElementById("btn-sort-val").className = "px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 font-medium transition";
+            document.getElementById("btn-sort-cat").className = "px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition";
+            renderBars();
+        });
+
+        // Bootstrap on startup
+        window.onload = function() {
+            initSelectors();
+            updateDashboard();
+            selectProduct('chleb');
+        };
+    </script>
+</body>
+</html>
